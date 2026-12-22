@@ -1,0 +1,8 @@
+max-reach: 4.8
+max-speed: 14
+max-crystal-hits: 12
+max-breaks: 25
+max-joins: 10
+rare-ore-limit: 12
+anti-esp: true
+anti-esp-distance: 24

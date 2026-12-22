@@ -1,0 +1,16 @@
+name: GuardAC
+version: 1.0.0
+main: dev.guardac.GuardAC
+api-version: '1.21.11'
+commands:
+  punish: { permission: guardac.staff, usage: /punish <player> }
+  anticheat: { permission: guardac.staff, usage: /anticheat alerts }
+  sus: { permission: guardac.staff, usage: '/sus [back]' }
+  gms: { permission: guardac.staff }
+  gmsp: { permission: guardac.staff }
+  gmc: { permission: guardac.staff }
+  unban: { permission: guardac.admin, usage: /unban <player> }
+  unmute: { permission: guardac.admin, usage: /unmute <player> }
+permissions:
+  guardac.staff: { default: op }
+  guardac.admin: { default: op }
