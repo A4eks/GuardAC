@@ -286,7 +286,7 @@ public class Gui implements Listener {
 
     /** Tilt 0 = head pointing down. */
     private static Transformation pose(float size, float tilt) {
-        return new Transformation(new Vector3f(), new AxisAngle4f((float) (Math.PI * 0.75) + tilt, 0, 0, 1),
+        return new Transformation(new Vector3f(), new AxisAngle4f((float) (Math.PI) + tilt, 0, 0, 1),
                 new Vector3f(size, size, size), new AxisAngle4f());
     }
 
