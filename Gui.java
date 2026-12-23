@@ -301,7 +301,7 @@ public class Gui implements Listener {
         at.setPitch(0);
         var world = at.getWorld();
         String name = target.getName();
-        ItemDisplay mace = world.spawn(new Location(world, at.getX(), at.getY() + 8, at.getZ()), ItemDisplay.class, d -> {
+        ItemDisplay mace = world.spawn(new Location(world, at.getX(), at.getY() + 6, at.getZ()), ItemDisplay.class, d -> {
             ItemStack hammer = new ItemStack(Material.MACE);
             ItemMeta meta = hammer.getItemMeta();
             BanHammer.skin(meta);
@@ -320,11 +320,11 @@ public class Gui implements Listener {
             if (tick < 40 && target.isOnline() && target.getWorld() == world && target.getLocation().distanceSquared(at) > 0.25)
                 target.teleport(at);
             if (tick == 2) { // appear and grow
-                animate(mace, 10, 3, 0);
+                animate(mace, 10, 1.5f, 0);
                 world.playSound(at, Sound.BLOCK_BEACON_ACTIVATE, 3, 0.6f);
             }
             if (tick == 14) { // wind up
-                animate(mace, 18, 3.5f, -1.2f);
+                animate(mace, 18, 1.8f, -1.2f);
                 mace.teleport(top.clone().add(0, 2, 0));
                 world.playSound(at, Sound.ENTITY_WARDEN_SONIC_CHARGE, 3, 1);
             }
@@ -333,8 +333,8 @@ public class Gui implements Listener {
                 world.spawnParticle(Particle.SOUL_FIRE_FLAME, at.clone().add(Math.cos(a) * 1.5, tick * 0.07, Math.sin(a) * 1.5), 3, 0, 0, 0, 0);
             }
             if (tick == 36) { // slam
-                animate(mace, 4, 4, 0.25f);
-                mace.teleport(new Location(world, at.getX(), at.getY() + 5, at.getZ()));
+                animate(mace, 4, 2, 0.25f);
+                mace.teleport(new Location(world, at.getX(), at.getY() + 3.5, at.getZ()));
                 world.playSound(at, Sound.ITEM_TRIDENT_RIPTIDE_3, 3, 0.5f);
             }
             if (tick == 40) { // impact
@@ -342,7 +342,7 @@ public class Gui implements Listener {
                 world.spawnParticle(Particle.EXPLOSION_EMITTER, at, 2);
                 world.playSound(at, Sound.ITEM_MACE_SMASH_GROUND_HEAVY, 5, 0.8f);
                 world.playSound(at, Sound.BLOCK_ANVIL_LAND, 3, 0.5f);
-                animate(mace, 3, 4, -0.15f); // recoil
+                animate(mace, 3, 2, -0.15f); // recoil
                 if (target.isOnline()) target.kick(GuardAC.text(GuardAC.screen(ban)));
                 announce(name);
             }
