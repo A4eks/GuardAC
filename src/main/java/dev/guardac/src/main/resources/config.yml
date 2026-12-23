@@ -1,0 +1,11 @@
+max-reach: 4.8
+max-speed: 14
+max-crystal-hits: 12
+max-breaks: 25
+max-joins: 10
+rare-ore-limit: 12
+# Experimental: hidden players also disappear from the tab list
+anti-esp: false
+anti-esp-distance: 24
+# Player names allowed to use /banhammer
+owners: []
