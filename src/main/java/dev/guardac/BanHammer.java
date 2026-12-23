@@ -30,9 +30,18 @@ public class BanHammer implements Listener {
         return item != null && item.hasItemMeta() && item.getItemMeta().getPersistentDataContainer().has(key);
     }
 
+    /** Tells the resource pack to draw this mace as the Ban Hammer. Without the pack it looks like a normal mace. */
+    static void skin(ItemMeta meta) {
+        var model = meta.getCustomModelDataComponent();
+        model.setStrings(java.util.List.of("ban_hammer"));
+        meta.setCustomModelDataComponent(model);
+    }
+
     void give(Player p) {
+        plugin.reloadConfig(); // pick up edits without a restart
         if (!isOwner(p)) {
-            GuardAC.msg(p, "§cOnly an owner listed in config.yml can use this.");
+            GuardAC.msg(p, "§cNot an owner. Your name: §f" + p.getName() + " §cOwners read: §f"
+                    + plugin.getConfig().getStringList("owners"));
             return;
         }
         for (ItemStack item : p.getInventory().getContents()) {
@@ -45,6 +54,7 @@ public class BanHammer implements Listener {
         ItemMeta meta = hammer.getItemMeta();
         meta.getPersistentDataContainer().set(key, PersistentDataType.BOOLEAN, true);
         meta.setEnchantmentGlintOverride(true);
+        skin(meta);
         hammer.setItemMeta(meta);
         boolean added = p.getInventory().addItem(hammer).isEmpty();
         GuardAC.msg(p, added ? "You received the §4§lBan Hammer§7." : "§cYour inventory is full.");

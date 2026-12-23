@@ -31,7 +31,7 @@ public class GuardAC extends JavaPlugin implements Listener {
         String left() {
             if (until == 0) return "permanent";
             long m = Math.max(1, (until - System.currentTimeMillis()) / 60000);
-            return m >= 1440 ? m / 1440 + "d" : m >= 60 ? m / 60 + "h" : m + "m";
+            return m >= 1440 ? m / 1440 + "d " + m % 1440 / 60 + "h" : m >= 60 ? m / 60 + "h " + m % 60 + "m" : m + "m";
         }
     }
     static class Record {
@@ -101,8 +101,16 @@ public class GuardAC extends JavaPlugin implements Listener {
     }
 
     static String screen(Punishment p) {
-        return "§cYou are banned\n\n§7Reason: §f" + p.reason + "\n§7Time left: §f" + p.left();
+        String line = "§8§m                                        §r";
+        return line + "\n§c§lANTICHEAT\n§7You are banned from this server\n\n"
+                + "§8▪ §7Reason: §f" + p.reason + "\n"
+                + "§8▪ §7Banned by: §f" + p.by + "\n"
+                + "§8▪ §7Time left: §e" + p.left() + "\n\n"
+                + "§7Think this is a mistake? Contact the staff team.\n" + line;
     }
+
+    /** A short kick screen in the same style. */
+    static String notice(String message) { return "§c§lANTICHEAT\n\n§7" + message; }
 
     @EventHandler
     public void onLogin(AsyncPlayerPreLoginEvent e) {
@@ -115,7 +123,7 @@ public class GuardAC extends JavaPlugin implements Listener {
         if (ban != null) {
             e.disallow(AsyncPlayerPreLoginEvent.Result.KICK_BANNED, text(screen(ban)));
         } else if (r == null && raid()) {
-            e.disallow(AsyncPlayerPreLoginEvent.Result.KICK_OTHER, text("Anti-raid: try again in a minute."));
+            e.disallow(AsyncPlayerPreLoginEvent.Result.KICK_OTHER, text(notice("Too many players are joining. Try again in a minute.")));
         }
     }
 

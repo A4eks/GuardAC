@@ -32,7 +32,7 @@ public class Gui implements Listener {
             inv = Bukkit.createInventory(this, 54, GuardAC.text(title));
             border = title.contains("Major") ? Material.PURPLE_STAINED_GLASS_PANE
                     : title.contains("Mutes") ? Material.ORANGE_STAINED_GLASS_PANE
-                    : title.contains("Bans") || title.contains("CONFIRM") ? Material.RED_STAINED_GLASS_PANE
+                    : title.contains("Bans") || title.contains("ᴄᴏɴꜰɪʀᴍ") ? Material.RED_STAINED_GLASS_PANE
                     : Material.LIGHT_BLUE_STAINED_GLASS_PANE;
         }
         @Override public Inventory getInventory() { return inv; }
@@ -76,11 +76,28 @@ public class Gui implements Listener {
 
     Gui(GuardAC plugin) { this.plugin = plugin; }
 
+    /** Minecraft italicises custom names and lore unless told not to. */
+    private static Component upright(String s) {
+        return GuardAC.text(s).decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false);
+    }
+
+    private static String smallCaps(String s) {
+        String small = "ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡxʏᴢ";
+        StringBuilder out = new StringBuilder();
+        for (char c : s.toCharArray()) out.append(c >= 'A' && c <= 'Z' ? small.charAt(c - 'A') : c);
+        return out.toString();
+    }
+
     static ItemStack icon(Material type, String name, String... lore) {
         ItemStack item = new ItemStack(type);
         ItemMeta meta = item.getItemMeta();
-        meta.displayName(GuardAC.text(name));
-        meta.lore(Arrays.stream(lore).map(GuardAC::text).toList());
+        meta.displayName(upright(name));
+        // A grey all-caps line is a label such as PLAYER or CATEGORY
+        meta.lore(Arrays.stream(lore).map(l -> upright(l.matches("§8[A-Z ]+") ? "§8" + smallCaps(l.substring(2)) : l)).toList());
+        if (type.name().endsWith("GLASS_PANE")) meta.setHideTooltip(true);
+        // Hide the attack damage and speed text on weapon icons
+        meta.setAttributeModifiers(com.google.common.collect.ImmutableMultimap.of());
+        meta.addItemFlags(org.bukkit.inventory.ItemFlag.HIDE_ATTRIBUTES);
         item.setItemMeta(meta);
         return item;
     }
@@ -131,7 +148,7 @@ public class Gui implements Listener {
     }
 
     void punish(Player staff, UUID id, String name) {
-        Menu m = new Menu("§9PUNISH §8▶ " + name);
+        Menu m = new Menu("§9§l" + smallCaps("PUNISH") + " §8▶ §8" + name);
         m.set(4, head(id, name), null);
         m.set(20, icon(Material.IRON_SWORD, "§9Bans", "§8CATEGORY", "", "§fCheating, screenshares and gameplay rules.", "", "§9» §fClick to Open"),
                 s -> category(s, id, name, "Bans", "ban", BANS));
@@ -193,7 +210,7 @@ public class Gui implements Listener {
     }
 
     private void category(Player staff, UUID id, String name, String title, String type, List<Option> options) {
-        Menu m = new Menu("§9PUNISH §8▶ " + title);
+        Menu m = new Menu("§9§l" + smallCaps("PUNISH") + " §8▶ §8" + title);
         m.set(4, head(id, name), null);
         int[] slots = {19, 21, 23, 25};
         for (int i = 0; i < options.size(); i++) {
@@ -205,7 +222,7 @@ public class Gui implements Listener {
     }
 
     private void confirm(Player staff, UUID id, String name, String type, Option o) {
-        Menu m = new Menu("§9CONFIRM §8▶ " + name);
+        Menu m = new Menu("§9§l" + smallCaps("CONFIRM") + " §8▶ §8" + name);
         m.set(4, head(id, name), null);
         String length = type.equals("warn") ? "Warning only" : time(next(o, offences(id, name, type, o)));
         m.set(20, icon(Material.LIME_CONCRETE, "§aConfirm", "§fReason: §b" + o.reason(), "§fLength: §b" + length),
@@ -220,7 +237,7 @@ public class Gui implements Listener {
     }
 
     private void history(Player staff, UUID id, String name) {
-        Menu m = new Menu("§9HISTORY §8▶ " + name);
+        Menu m = new Menu("§9§l" + smallCaps("HISTORY") + " §8▶ §8" + name);
         var list = plugin.record(id, name).history;
         for (int i = list.size() - 1, slot = 0; i >= 0 && slot < 45; i--, slot++) {
             var p = list.get(i);
@@ -285,7 +302,11 @@ public class Gui implements Listener {
         var world = at.getWorld();
         String name = target.getName();
         ItemDisplay mace = world.spawn(new Location(world, at.getX(), at.getY() + 7, at.getZ()), ItemDisplay.class, d -> {
-            d.setItemStack(new ItemStack(Material.MACE));
+            ItemStack hammer = new ItemStack(Material.MACE);
+            ItemMeta meta = hammer.getItemMeta();
+            BanHammer.skin(meta);
+            hammer.setItemMeta(meta);
+            d.setItemStack(hammer);
             d.setPersistent(false);
             d.setTeleportDuration(4);
             d.setBillboard(org.bukkit.entity.Display.Billboard.VERTICAL);
@@ -343,7 +364,7 @@ public class Gui implements Listener {
     }
 
     void sus(Player staff) {
-        Menu m = new Menu("SUSPECTS");
+        Menu m = new Menu("§9§l" + smallCaps("SUSPECTS"));
         int[] slot = {0};
         plugin.checks.flags.entrySet().stream().sorted((a, b) -> Long.compare(b.getValue().time, a.getValue().time)).forEach(e -> {
             Player t = Bukkit.getPlayer(e.getKey());
