@@ -140,7 +140,7 @@ public class GuardAC extends JavaPlugin implements Listener {
         if (cmd.equals("unban") || cmd.equals("unmute")) {
             if (args.length != 1) return false;
             data.values().stream().filter(r -> args[0].equalsIgnoreCase(r.name)).forEach(r ->
-                    r.history.stream().filter(p -> p.type.equals(cmd.substring(2))).forEach(p -> p.lifted = true));
+                    r.history.stream().filter(p -> p.type.equals(cmd.substring(2)) && p.active()).forEach(p -> p.lifted = true));
             save();
             sender.sendMessage("Done.");
             return true;
