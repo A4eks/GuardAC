@@ -64,10 +64,19 @@ public class Checks implements Listener {
         String key = p.getUniqueId() + reason;
         if (f.time - lastAlert.getOrDefault(key, 0L) < 2000) return;
         lastAlert.put(key, f.time);
-        var msg = GuardAC.text("§9[AC] §f" + p.getName() + " §7flagged §c" + reason + " §8(x" + f.total + ") §9[view]")
+        var msg = GuardAC.text(GuardAC.PREFIX + "§f" + p.getName() + " §7flagged §c" + reason + " §8(x" + f.total + ") §9[view]")
                 .clickEvent(ClickEvent.runCommand("/sus"));
         for (Player s : Bukkit.getOnlinePlayers())
             if (s.hasPermission("guardac.staff") && !alertsOff.contains(s.getUniqueId())) s.sendMessage(msg);
+    }
+
+    /** A teleport is not movement: forget the old position so nobody is flagged or pulled back. */
+    @EventHandler(ignoreCancelled = true)
+    public void onTeleport(org.bukkit.event.player.PlayerTeleportEvent e) {
+        State s = state(e.getPlayer());
+        s.last = null;
+        s.ground = null;
+        s.airTicks = 0;
     }
 
     @EventHandler
@@ -196,7 +205,7 @@ public class Checks implements Listener {
         double near = plugin.getConfig().getDouble("anti-esp-distance");
         for (Player viewer : Bukkit.getOnlinePlayers()) {
             for (Player other : viewer.getWorld().getPlayers()) {
-                if (other == viewer) continue;
+                if (other == viewer || (plugin.vanish.isVanished(other) && !viewer.hasPermission("guardac.staff"))) continue;
                 boolean show = viewer.getGameMode() == GameMode.SPECTATOR || viewer.hasPermission("guardac.staff") || other.isGlowing()
                         || viewer.getLocation().distanceSquared(other.getLocation()) < near * near || viewer.hasLineOfSight(other);
                 if (show) viewer.showEntity(plugin, other);

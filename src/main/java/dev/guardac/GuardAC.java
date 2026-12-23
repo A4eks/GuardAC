@@ -49,8 +49,13 @@ public class GuardAC extends JavaPlugin implements Listener {
     private long lockedUntil;
     Checks checks;
     Gui gui;
+    Vanish vanish;
 
     static Component text(String s) { return LegacyComponentSerializer.legacySection().deserialize(s); }
+
+    static final String PREFIX = "§c§lANTICHEAT §8- §7";
+
+    static void msg(CommandSender to, String message) { to.sendMessage(text(PREFIX + message)); }
 
     @Override
     public void onEnable() {
@@ -58,7 +63,8 @@ public class GuardAC extends JavaPlugin implements Listener {
         load();
         checks = new Checks(this);
         gui = new Gui(this);
-        for (Listener l : new Listener[]{this, checks, gui}) getServer().getPluginManager().registerEvents(l, this);
+        vanish = new Vanish(this);
+        for (Listener l : new Listener[]{this, checks, gui, vanish}) getServer().getPluginManager().registerEvents(l, this);
         getServer().getScheduler().runTaskTimer(this, checks::tick, 1, 1);
     }
 
@@ -128,7 +134,7 @@ public class GuardAC extends JavaPlugin implements Listener {
         Punishment mute = r == null ? null : r.active("mute");
         if (mute != null) {
             e.setCancelled(true);
-            p.sendMessage(text("§cYou are muted: " + mute.reason + " (" + mute.left() + ")"));
+            msg(p, "§cYou are muted: §f" + mute.reason + " §7(" + mute.left() + ")");
         } else if (!p.hasPermission("guardac.staff") && checks.spamming(p.getUniqueId())) {
             e.setCancelled(true);
         }
@@ -138,33 +144,43 @@ public class GuardAC extends JavaPlugin implements Listener {
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         String cmd = command.getName();
         if (cmd.equals("unban") || cmd.equals("unmute")) {
-            if (args.length != 1) return false;
+            if (args.length != 1) { msg(sender, "Usage: §f/" + cmd + " <player>"); return true; }
             data.values().stream().filter(r -> args[0].equalsIgnoreCase(r.name)).forEach(r ->
                     r.history.stream().filter(p -> p.type.equals(cmd.substring(2)) && p.active()).forEach(p -> p.lifted = true));
             save();
-            sender.sendMessage("Done.");
+            msg(sender, (cmd.equals("unban") ? "Unbanned §a" : "Unmuted §a") + args[0]);
             return true;
         }
-        if (!(sender instanceof Player p)) return false;
+        if (!(sender instanceof Player p)) { msg(sender, "Only players can use this command."); return true; }
         switch (cmd) {
-            case "gms" -> p.setGameMode(GameMode.SURVIVAL);
-            case "gmsp" -> p.setGameMode(GameMode.SPECTATOR);
-            case "gmc" -> p.setGameMode(GameMode.CREATIVE);
+            case "vanish" -> vanish.toggle(p);
+            case "gms" -> {
+                p.setGameMode(GameMode.SURVIVAL);
+                msg(p, "Game mode set to §fSurvival");
+            }
+            case "gmsp" -> {
+                p.setGameMode(GameMode.SPECTATOR);
+                msg(p, "Game mode set to §fSpectator");
+            }
+            case "gmc" -> {
+                p.setGameMode(GameMode.CREATIVE);
+                msg(p, "Game mode set to §fCreative");
+            }
             case "anticheat" -> {
-                if (args.length != 1 || !args[0].equalsIgnoreCase("alerts")) return false;
+                if (args.length != 1 || !args[0].equalsIgnoreCase("alerts")) { msg(p, "Usage: §f/anticheat alerts"); return true; }
                 boolean on = checks.alertsOff.remove(p.getUniqueId());
                 if (!on) checks.alertsOff.add(p.getUniqueId());
-                p.sendMessage(text("Alerts " + (on ? "§aON" : "§cOFF")));
+                msg(p, "Alerts " + (on ? "§aON" : "§cOFF"));
             }
             case "sus" -> {
                 if (args.length == 1 && args[0].equalsIgnoreCase("back")) gui.back(p);
                 else gui.sus(p);
             }
             case "punish" -> {
-                if (args.length != 1) return false;
+                if (args.length != 1) { msg(p, "Usage: §f/punish <player>"); return true; }
                 var found = data.entrySet().stream().filter(x -> args[0].equalsIgnoreCase(x.getValue().name)).findFirst();
                 if (found.isPresent()) gui.punish(p, found.get().getKey(), found.get().getValue().name);
-                else p.sendMessage("That player has never joined.");
+                else msg(p, "§cThat player has never joined.");
             }
         }
         return true;

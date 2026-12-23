@@ -199,11 +199,11 @@ public class Gui implements Listener {
         var r = plugin.record(id, name);
         Player target = Bukkit.getPlayer(id);
         if (target == staff || (target != null && target.hasPermission("guardac.staff") && !staff.hasPermission("guardac.admin"))) {
-            staff.sendMessage("You can't punish that player.");
+            GuardAC.msg(staff, "§cYou can't punish that player.");
             return;
         }
         if (!type.equals("warn") && r.active(type) != null) {
-            staff.sendMessage("Already punished.");
+            GuardAC.msg(staff, "§cThat player is already punished.");
             return;
         }
         var p = new GuardAC.Punishment();
@@ -215,15 +215,19 @@ public class Gui implements Listener {
         p.until = minutes == PERM ? 0 : System.currentTimeMillis() + minutes * 60_000;
         r.history.add(p);
         plugin.save();
-        staff.sendMessage(GuardAC.text("§aApplied " + type + " to " + name));
-        if (type.equals("warn") && target != null) target.sendMessage(GuardAC.text("§eYou have been warned by staff."));
+        GuardAC.msg(staff, switch (type) {
+            case "ban" -> "Banned §a";
+            case "mute" -> "Muted §a";
+            default -> "Warned §a";
+        } + name + " §7for §f" + p.reason + (type.equals("warn") ? "" : " §7(" + p.left() + ")"));
+        if (type.equals("warn") && target != null) GuardAC.msg(target, "§eYou have been warned by staff.");
         if (type.equals("ban")) {
             if (target != null) smash(target, p);
             else announce(name);
         }
     }
 
-    private void announce(String name) { Bukkit.broadcast(GuardAC.text("§c" + name + " §fHas been smashed into an ban")); }
+    private void announce(String name) { Bukkit.broadcast(GuardAC.text(GuardAC.PREFIX + "§c" + name + " §fHas been banned by the ban hammer")); }
 
     /** Tilt 0 = head pointing down. */
     private static Transformation pose(float size, float tilt) {
@@ -318,7 +322,7 @@ public class Gui implements Listener {
                 returns.putIfAbsent(s.getUniqueId(), new Spot(s.getLocation(), s.getGameMode()));
                 s.setGameMode(GameMode.SPECTATOR);
                 s.teleport(t.getLocation());
-                s.sendMessage("Use /sus back to return.");
+                GuardAC.msg(s, "Spectating §f" + t.getName() + "§7. Use §f/sus back §7to return.");
             });
         });
         if (slot[0] == 0) m.set(22, icon(Material.LIME_DYE, "§aNobody is flagged"), null);
@@ -327,8 +331,9 @@ public class Gui implements Listener {
 
     void back(Player p) {
         Spot s = returns.remove(p.getUniqueId());
-        if (s == null) return;
+        if (s == null) { GuardAC.msg(p, "§cYou have nowhere to return to."); return; }
         p.teleport(s.at());
         p.setGameMode(s.mode());
+        GuardAC.msg(p, "Returned to your old position.");
     }
 }
