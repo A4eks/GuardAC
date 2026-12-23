@@ -27,7 +27,14 @@ public class Gui implements Listener {
     static class Menu implements InventoryHolder {
         final Map<Integer, Consumer<Player>> actions = new HashMap<>();
         final Inventory inv;
-        Menu(String title) { inv = Bukkit.createInventory(this, 54, GuardAC.text(title)); }
+        private final Material border;
+        Menu(String title) {
+            inv = Bukkit.createInventory(this, 54, GuardAC.text(title));
+            border = title.contains("Major") ? Material.PURPLE_STAINED_GLASS_PANE
+                    : title.contains("Mutes") ? Material.ORANGE_STAINED_GLASS_PANE
+                    : title.contains("Bans") || title.contains("CONFIRM") ? Material.RED_STAINED_GLASS_PANE
+                    : Material.LIGHT_BLUE_STAINED_GLASS_PANE;
+        }
         @Override public Inventory getInventory() { return inv; }
         void set(int slot, ItemStack item, Consumer<Player> action) {
             inv.setItem(slot, item);
@@ -35,8 +42,12 @@ public class Gui implements Listener {
         }
         void open(Player p) {
             for (int i = 0; i < 54; i++)
-                if (inv.getItem(i) == null) inv.setItem(i, icon(Material.GRAY_STAINED_GLASS_PANE, " "));
+                if (inv.getItem(i) == null) {
+                    boolean edge = i < 9 || i >= 45 || i % 9 == 0 || i % 9 == 8;
+                    inv.setItem(i, icon(edge ? border : Material.GRAY_STAINED_GLASS_PANE, " "));
+                }
             p.openInventory(inv);
+            p.playSound(p.getLocation(), Sound.BLOCK_BARREL_OPEN, 0.4f, 1.6f);
         }
     }
 
@@ -60,6 +71,7 @@ public class Gui implements Listener {
     private static final Option WARNING = new Option("Warning", Material.YELLOW_DYE, "Use for a minor first mistake.", false);
 
     private final GuardAC plugin;
+    private final Map<UUID, Long> lastClick = new HashMap<>();
     private final Map<UUID, Spot> returns = new HashMap<>();
 
     Gui(GuardAC plugin) { this.plugin = plugin; }
@@ -78,8 +90,28 @@ public class Gui implements Listener {
         if (!(e.getView().getTopInventory().getHolder() instanceof Menu m)) return;
         e.setCancelled(true);
         if (!(e.getWhoClicked() instanceof Player p) || !p.hasPermission("guardac.staff")) return;
+        ItemStack clicked = e.getCurrentItem();
+        if (clicked == null || e.getRawSlot() >= 54 || clicked.getType().name().endsWith("GLASS_PANE")) return;
         var action = m.actions.get(e.getRawSlot());
-        if (action != null) Bukkit.getScheduler().runTask(plugin, () -> action.accept(p));
+        if (action == null) {
+            // The only locked button is Major Bans for non-admins
+            if (clicked.getType() == Material.WITHER_SKELETON_SKULL) play(p, Sound.ENTITY_VILLAGER_NO, 1);
+            return;
+        }
+        // Ignore very fast second clicks so a double-click can't confirm a punishment
+        long now = System.currentTimeMillis();
+        if (now - lastClick.getOrDefault(p.getUniqueId(), 0L) < 200) return;
+        lastClick.put(p.getUniqueId(), now);
+        switch (clicked.getType()) {
+            case LIME_CONCRETE -> play(p, Sound.ENTITY_PLAYER_LEVELUP, 1.4f);
+            case RED_CONCRETE, BARRIER, ARROW -> play(p, Sound.UI_BUTTON_CLICK, 0.7f);
+            default -> play(p, Sound.UI_BUTTON_CLICK, 1.3f);
+        }
+        Bukkit.getScheduler().runTask(plugin, () -> action.accept(p));
+    }
+
+    private static void play(Player p, Sound sound, float pitch) {
+        p.playSound(p.getLocation(), sound, 0.7f, pitch);
     }
 
     @EventHandler
@@ -182,6 +214,11 @@ public class Gui implements Listener {
         m.open(staff);
     }
 
+    void hammer(Player owner, Player target) {
+        Option o = new Option("Ban Hammer", Material.MACE, "Banned by the owner.", false, PERM);
+        confirm(owner, target.getUniqueId(), target.getName(), "ban", o);
+    }
+
     private void history(Player staff, UUID id, String name) {
         Menu m = new Menu("§9HISTORY §8▶ " + name);
         var list = plugin.record(id, name).history;
@@ -203,6 +240,7 @@ public class Gui implements Listener {
             return;
         }
         if (!type.equals("warn") && r.active(type) != null) {
+            play(staff, Sound.ENTITY_VILLAGER_NO, 1);
             GuardAC.msg(staff, "§cThat player is already punished.");
             return;
         }

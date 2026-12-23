@@ -50,6 +50,7 @@ public class GuardAC extends JavaPlugin implements Listener {
     Checks checks;
     Gui gui;
     Vanish vanish;
+    BanHammer hammer;
 
     static Component text(String s) { return LegacyComponentSerializer.legacySection().deserialize(s); }
 
@@ -64,7 +65,8 @@ public class GuardAC extends JavaPlugin implements Listener {
         checks = new Checks(this);
         gui = new Gui(this);
         vanish = new Vanish(this);
-        for (Listener l : new Listener[]{this, checks, gui, vanish}) getServer().getPluginManager().registerEvents(l, this);
+        hammer = new BanHammer(this);
+        for (Listener l : new Listener[]{this, checks, gui, vanish, hammer}) getServer().getPluginManager().registerEvents(l, this);
         getServer().getScheduler().runTaskTimer(this, checks::tick, 1, 1);
     }
 
@@ -82,7 +84,13 @@ public class GuardAC extends JavaPlugin implements Listener {
     }
 
     void save() {
-        try { Files.writeString(file(), new Gson().toJson(data)); }
+        try {
+            // Write a temporary file first so a crash can't corrupt the punishment list
+            Files.createDirectories(file().getParent());
+            Path temp = file().resolveSibling("punishments.tmp");
+            Files.writeString(temp, new Gson().toJson(data));
+            Files.move(temp, file(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        }
         catch (IOException e) { getLogger().severe("Save failed: " + e); }
     }
 
@@ -141,6 +149,19 @@ public class GuardAC extends JavaPlugin implements Listener {
     }
 
     @Override
+    public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
+        if (args.length != 1) return List.of();
+        List<String> options = switch (command.getName()) {
+            case "punish", "unban", "unmute" -> data.values().stream().map(r -> r.name).toList();
+            case "anticheat" -> List.of("alerts");
+            case "sus" -> List.of("back");
+            default -> List.of();
+        };
+        String typed = args[0].toLowerCase(Locale.ROOT);
+        return options.stream().filter(o -> o.toLowerCase(Locale.ROOT).startsWith(typed)).sorted().toList();
+    }
+
+    @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         String cmd = command.getName();
         if (cmd.equals("unban") || cmd.equals("unmute")) {
@@ -153,6 +174,7 @@ public class GuardAC extends JavaPlugin implements Listener {
         }
         if (!(sender instanceof Player p)) { msg(sender, "Only players can use this command."); return true; }
         switch (cmd) {
+            case "banhammer" -> hammer.give(p);
             case "vanish" -> vanish.toggle(p);
             case "gms" -> {
                 p.setGameMode(GameMode.SURVIVAL);

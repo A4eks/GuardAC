@@ -7,3 +7,5 @@ rare-ore-limit: 12
 # Experimental: hidden players also disappear from the tab list
 anti-esp: false
 anti-esp-distance: 24
+# Player names allowed to use /banhammer
+owners: []

@@ -4,6 +4,7 @@ Staff tools and lightweight cheat alerts for Paper 1.21.11.
 ## Features
 - `/punish <player>`: menu with mutes, bans, major bans, warnings, history and offence ladders
 - Animated "ban hammer" mace when an online player is banned
+- `/banhammer`: owner-only mace that permanently bans whoever you hit, after a confirmation (set `owners` in config.yml)
 - `/vanish` or `/v`: hidden from non-staff, with flight
 - `/sus`: flagged players, click to spectate (`/sus back` to return)
 - `/anticheat alerts`, `/gms`, `/gmsp`, `/gmc`, `/unban`, `/unmute`

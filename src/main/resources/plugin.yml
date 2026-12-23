@@ -3,6 +3,7 @@ version: 1.0.0
 main: dev.guardac.GuardAC
 api-version: '1.21.11'
 commands:
+  banhammer: { permission: guardac.staff }
   vanish: { permission: guardac.staff, aliases: [v] }
   punish: { permission: guardac.staff, usage: /punish <player> }
   anticheat: { permission: guardac.staff, usage: /anticheat alerts }
